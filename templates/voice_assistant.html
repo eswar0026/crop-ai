@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropAI Voice Assistant - For All Farmers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .voice-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            margin: 20px auto;
+            max-width: 1200px;
+            overflow: hidden;
+        }
+        
+        .voice-header {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .voice-avatar {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #28a745;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .voice-controls {
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .voice-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-size: 3rem;
+            margin: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .voice-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .voice-button:active {
+            transform: scale(0.95);
+        }
+        
+        .voice-button.listening {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            animation: listening 1s infinite;
+        }
+        
+        @keyframes listening {
+            0% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 184, 148, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0); }
+        }
+        
+        .voice-status {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #28a745;
+        }
+        
+        .camera-section {
+            background: #f8f9fa;
+            padding: 30px;
+            margin: 20px 0;
+            border-radius: 15px;
+        }
+        
+        .camera-preview {
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .camera-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .camera-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .analysis-results {
+            background: white;
+            padding: 30px;
+            margin: 20px 0;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #28a745;
+        }
+        
+        .result-card h5 {
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+        
+        .voice-feedback {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .language-selector {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .voice-commands {
+            background: #fff3cd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .command-item {
+            background: white;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 3px solid #ffc107;
+        }
+        
+        .speaking {
+            animation: speak 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes speak {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+        
+        .voice-wave {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+        
+        .wave-bar {
+            width: 4px;
+            height: 20px;
+            background: #28a745;
+            margin: 0 2px;
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        
+        @keyframes wave {
+            0%, 100% { height: 20px; }
+            50% { height: 40px; }
+        }
+        
+        .accessibility-features {
+            background: #e8f5e8;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .feature-icon {
+            font-size: 2rem;
+            color: #28a745;
+            margin: 10px;
+        }
+        
+        .voice-transcript {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            min-height: 100px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .transcript-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #495057;
+        }
+        
+        .voice-response {
+            background: #d4edda;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #28a745;
+        }
+        
+        .response-text {
+            font-size: 1.1rem;
+            color: #155724;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="voice-container">
+            <!-- Voice Assistant Header -->
+            <div class="voice-header">
+                <div class="voice-avatar">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <h1>CropAI Voice Assistant</h1>
+                <p class="lead">सभी किसानों के लिए आवाज़ सहायक | Voice Assistant for All Farmers</p>
+                <p>Just speak - I'll help you understand your crops in your language!</p>
+            </div>
+
+            <!-- Language Selection -->
+            <div class="language-selector">
+                <h4><i class="fas fa-globe me-2"></i>Choose Your Language / अपनी भाषा चुनें</h4>
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 mb-2" onclick="setLanguage('en')">
+                            <i class="fas fa-flag-usa me-2"></i>English
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-success w-100 mb-2" onclick="setLanguage('hi')">
+                            <i class="fas fa-flag me-2"></i>हिंदी
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-warning w-100 mb-2" onclick="setLanguage('te')">
+                            <i class="fas fa-flag me-2"></i>తెలుగు
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info w-100 mb-2" onclick="setLanguage('ta')">
+                            <i class="fas fa-flag me-2"></i>தமிழ்
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voice Controls -->
+            <div class="voice-controls">
+                <h3>Speak to Me / मुझसे बात करें</h3>
+                <button id="voiceButton" class="voice-button" onclick="toggleVoiceRecognition()">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <div class="voice-status" id="voiceStatus">
+                    Click the microphone and speak your question
+                </div>
+                
+                <!-- Voice Wave Animation -->
+                <div class="voice-wave" id="voiceWave" style="display: none;">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+            </div>
+
+            <!-- Voice Transcript -->
+            <div class="voice-transcript">
+                <h5><i class="fas fa-comments me-2"></i>What You Said / आपने क्या कहा</h5>
+                <div class="transcript-text" id="transcriptText">
+                    Your speech will appear here...
+                </div>
+            </div>
+
+            <!-- Voice Response -->
+            <div class="voice-response">
+                <h5><i class="fas fa-robot me-2"></i>My Response / मेरा जवाब</h5>
+                <div class="response-text" id="responseText">
+                    I'll respond to you here...
+                </div>
+            </div>
+
+            <!-- Camera Section -->
+            <div class="camera-section">
+                <h4><i class="fas fa-camera me-2"></i>Take Photo of Your Crop / अपनी फसल की तस्वीर लें</h4>
+                <div class="camera-preview" id="cameraPreview">
+                    <div>
+                        <i class="fas fa-camera fa-3x mb-3"></i>
+                        <p>Click "Start Camera" to take a photo</p>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <button id="startCameraBtn" class="btn btn-success btn-lg me-3" onclick="startCamera()">
+                        <i class="fas fa-video me-2"></i>Start Camera
+                    </button>
+                    <button id="captureBtn" class="btn btn-primary btn-lg me-3" onclick="capturePhoto()" style="display: none;">
+                        <i class="fas fa-camera me-2"></i>Capture Photo
+                    </button>
+                    <button id="uploadBtn" class="btn btn-info btn-lg me-3" onclick="uploadPhoto()">
+                        <i class="fas fa-upload me-2"></i>Upload Photo
+                    </button>
+                    <button id="analyzeBtn" class="btn btn-warning btn-lg" onclick="analyzeWithVoice()" style="display: none;">
+                        <i class="fas fa-brain me-2"></i>Analyze with Voice
+                    </button>
+                </div>
+                <input type="file" id="photoUpload" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+            </div>
+
+            <!-- Analysis Results -->
+            <div class="analysis-results" id="analysisResults" style="display: none;">
+                <h4><i class="fas fa-chart-line me-2"></i>Analysis Results / विश्लेषण परिणाम</h4>
+                <div id="resultsContent">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+
+            <!-- Voice Commands Help -->
+            <div class="voice-commands">
+                <h4><i class="fas fa-question-circle me-2"></i>Voice Commands / आवाज़ कमांड</h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="command-item">
+                            <strong>"Take photo"</strong> - Start camera
+                        </div>
+                        <div class="command-item">
+                            <strong>"Analyze crop"</strong> - Analyze current photo
+                        </div>
+                        <div class="command-item">
+                            <strong>"What's wrong"</strong> - Get health analysis
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="command-item">
+                            <strong>"Show results"</strong> - Display analysis
+                        </div>
+                        <div class="command-item">
+                            <strong>"Help me"</strong> - Get assistance
+                        </div>
+                        <div class="command-item">
+                            <strong>"Speak results"</strong> - Read results aloud
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accessibility Features -->
+            <div class="accessibility-features">
+                <h4><i class="fas fa-universal-access me-2"></i>Accessibility Features / सुगमता सुविधाएं</h4>
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <i class="fas fa-volume-up feature-icon"></i>
+                        <p>Voice Output</p>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-microphone feature-icon"></i>
+                        <p>Voice Input</p>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-language feature-icon"></i>
+                        <p>Multi-Language</p>
+                    </div>
+                    <div class="col-md-3">
+                        <i class="fas fa-eye feature-icon"></i>
+                        <p>Visual Cues</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        class VoiceAssistant {
+            constructor() {
+                this.recognition = null;
+                this.synthesis = null;
+                this.isListening = false;
+                this.currentLanguage = 'en';
+                this.mediaStream = null;
+                this.capturedImage = null;
+                
+                this.initializeVoice();
+                this.setupEventListeners();
+            }
+            
+            initializeVoice() {
+                // Initialize Speech Recognition
+                if ('webkitSpeechRecognition' in window) {
+                    this.recognition = new webkitSpeechRecognition();
+                } else if ('SpeechRecognition' in window) {
+                    this.recognition = new SpeechRecognition();
+                } else {
+                    this.showError('Speech recognition not supported in this browser');
+                    return;
+                }
+                
+                this.recognition.continuous = false;
+                this.recognition.interimResults = false;
+                this.recognition.lang = 'en-US';
+                
+                this.recognition.onstart = () => {
+                    this.isListening = true;
+                    this.updateVoiceButton();
+                    this.updateStatus('Listening... Speak now!');
+                    this.showVoiceWave(true);
+                };
+                
+                this.recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    this.handleVoiceCommand(transcript);
+                };
+                
+                this.recognition.onerror = (event) => {
+                    this.showError('Voice recognition error: ' + event.error);
+                    this.isListening = false;
+                    this.updateVoiceButton();
+                    this.showVoiceWave(false);
+                };
+                
+                this.recognition.onend = () => {
+                    this.isListening = false;
+                    this.updateVoiceButton();
+                    this.showVoiceWave(false);
+                };
+                
+                // Initialize Speech Synthesis
+                this.synthesis = window.speechSynthesis;
+            }
+            
+            setupEventListeners() {
+                // Voice button click
+                document.getElementById('voiceButton').addEventListener('click', () => {
+                    this.toggleVoiceRecognition();
+                });
+            }
+            
+            toggleVoiceRecognition() {
+                if (this.isListening) {
+                    this.recognition.stop();
+                } else {
+                    this.recognition.start();
+                }
+            }
+            
+            handleVoiceCommand(transcript) {
+                this.updateTranscript(transcript);
+                
+                const command = transcript.toLowerCase();
+                let response = '';
+                
+                if (command.includes('take photo') || command.includes('camera')) {
+                    this.startCamera();
+                    response = 'Starting camera for you. Please position your crop in the frame.';
+                } else if (command.includes('analyze') || command.includes('check crop')) {
+                    if (this.capturedImage) {
+                        this.analyzeWithVoice();
+                        response = 'Analyzing your crop photo. Please wait...';
+                    } else {
+                        response = 'Please take a photo first, then I can analyze it.';
+                    }
+                } else if (command.includes('what\'s wrong') || command.includes('health')) {
+                    if (this.capturedImage) {
+                        this.analyzeWithVoice();
+                        response = 'Checking your crop health. Please wait...';
+                    } else {
+                        response = 'Please take a photo first to check crop health.';
+                    }
+                } else if (command.includes('show results') || command.includes('results')) {
+                    this.speakResults();
+                    response = 'Reading your analysis results aloud.';
+                } else if (command.includes('help') || command.includes('assistance')) {
+                    response = 'I can help you take photos, analyze crops, check health, and read results. Just tell me what you need!';
+                } else if (command.includes('speak') || command.includes('read')) {
+                    this.speakResults();
+                    response = 'Reading the results for you.';
+                } else {
+                    response = 'I understand you said: "' + transcript + '". How can I help you with your crops?';
+                }
+                
+                this.updateResponse(response);
+                this.speak(response);
+            }
+            
+            updateTranscript(text) {
+                document.getElementById('transcriptText').textContent = text;
+            }
+            
+            updateResponse(text) {
+                document.getElementById('responseText').textContent = text;
+            }
+            
+            updateStatus(text) {
+                document.getElementById('voiceStatus').textContent = text;
+            }
+            
+            updateVoiceButton() {
+                const button = document.getElementById('voiceButton');
+                if (this.isListening) {
+                    button.classList.add('listening');
+                    button.innerHTML = '<i class="fas fa-stop"></i>';
+                } else {
+                    button.classList.remove('listening');
+                    button.innerHTML = '<i class="fas fa-microphone"></i>';
+                }
+            }
+            
+            showVoiceWave(show) {
+                document.getElementById('voiceWave').style.display = show ? 'flex' : 'none';
+            }
+            
+            speak(text) {
+                if (this.synthesis) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = this.getLanguageCode();
+                    utterance.rate = 0.8;
+                    utterance.pitch = 1;
+                    
+                    // Add visual feedback
+                    document.getElementById('responseText').classList.add('speaking');
+                    
+                    utterance.onend = () => {
+                        document.getElementById('responseText').classList.remove('speaking');
+                    };
+                    
+                    this.synthesis.speak(utterance);
+                }
+            }
+            
+            getLanguageCode() {
+                const languageMap = {
+                    'en': 'en-US',
+                    'hi': 'hi-IN',
+                    'te': 'te-IN',
+                    'ta': 'ta-IN'
+                };
+                return languageMap[this.currentLanguage] || 'en-US';
+            }
+            
+            setLanguage(lang) {
+                this.currentLanguage = lang;
+                this.recognition.lang = this.getLanguageCode();
+                
+                // Update UI text based on language
+                this.updateUIText(lang);
+            }
+            
+            updateUIText(lang) {
+                const texts = {
+                    'en': {
+                        status: 'Click the microphone and speak your question',
+                        transcript: 'What You Said',
+                        response: 'My Response',
+                        commands: 'Voice Commands',
+                        accessibility: 'Accessibility Features'
+                    },
+                    'hi': {
+                        status: 'माइक्रोफोन पर क्लिक करें और अपना सवाल बोलें',
+                        transcript: 'आपने क्या कहा',
+                        response: 'मेरा जवाब',
+                        commands: 'आवाज़ कमांड',
+                        accessibility: 'सुगमता सुविधाएं'
+                    },
+                    'te': {
+                        status: 'మైక్రోఫోన్‌పై క్లిక్ చేసి మీ ప్రశ్నను మాట్లాడండి',
+                        transcript: 'మీరు ఏమి చెప్పారు',
+                        response: 'నా సమాధానం',
+                        commands: 'వాయిస్ కమాండ్‌లు',
+                        accessibility: 'అందుబాటు లక్షణాలు'
+                    },
+                    'ta': {
+                        status: 'மைக்ரோஃபோனைக் கிளிக் செய்து உங்கள் கேள்வியைப் பேசுங்கள்',
+                        transcript: 'நீங்கள் என்ன சொன்னீர்கள்',
+                        response: 'என் பதில்',
+                        commands: 'குரல் கட்டளைகள்',
+                        accessibility: 'அணுகல்தன்மை அம்சங்கள்'
+                    }
+                };
+                
+                const text = texts[lang] || texts['en'];
+                document.getElementById('voiceStatus').textContent = text.status;
+                // Update other text elements as needed
+            }
+            
+            async startCamera() {
+                try {
+                    this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment' } 
+                    });
+                    
+                    const video = document.createElement('video');
+                    video.srcObject = this.mediaStream;
+                    video.autoplay = true;
+                    video.playsInline = true;
+                    video.style.width = '100%';
+                    video.style.height = '100%';
+                    video.style.objectFit = 'cover';
+                    
+                    const preview = document.getElementById('cameraPreview');
+                    preview.innerHTML = '';
+                    preview.appendChild(video);
+                    
+                    document.getElementById('startCameraBtn').style.display = 'none';
+                    document.getElementById('captureBtn').style.display = 'inline-block';
+                    
+                    this.speak('Camera started. Position your crop in the frame and say "capture photo" or click the capture button.');
+                } catch (error) {
+                    this.showError('Could not access camera: ' + error.message);
+                }
+            }
+            
+            capturePhoto() {
+                const video = document.querySelector('video');
+                if (!video) return;
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+                
+                canvas.toBlob((blob) => {
+                    this.capturedImage = blob;
+                    
+                    const img = document.createElement('img');
+                    img.src = URL.createObjectURL(blob);
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'contain';
+                    
+                    const preview = document.getElementById('cameraPreview');
+                    preview.innerHTML = '';
+                    preview.appendChild(img);
+                    
+                    document.getElementById('captureBtn').style.display = 'none';
+                    document.getElementById('analyzeBtn').style.display = 'inline-block';
+                    
+                    this.speak('Photo captured! Say "analyze crop" or click analyze button to check your crop health.');
+                }, 'image/jpeg', 0.8);
+            }
+            
+            uploadPhoto() {
+                document.getElementById('photoUpload').click();
+            }
+            
+            handleFileUpload(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    this.capturedImage = file;
+                    
+                    const img = document.createElement('img');
+                    img.src = URL.createObjectURL(file);
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'contain';
+                    
+                    const preview = document.getElementById('cameraPreview');
+                    preview.innerHTML = '';
+                    preview.appendChild(img);
+                    
+                    document.getElementById('analyzeBtn').style.display = 'inline-block';
+                    
+                    this.speak('Photo uploaded! Say "analyze crop" or click analyze button to check your crop health.');
+                }
+            }
+            
+            async analyzeWithVoice() {
+                if (!this.capturedImage) {
+                    this.speak('Please take a photo first before analyzing.');
+                    return;
+                }
+                
+                this.updateStatus('Analyzing your crop... Please wait.');
+                this.speak('Analyzing your crop photo. This may take a few seconds.');
+                
+                try {
+                    const formData = new FormData();
+                    formData.append('image', this.capturedImage);
+                    formData.append('enhance_image', 'true');
+                    
+                    const response = await fetch('/api/vision/analyze', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.displayResults(result.analysis);
+                        this.speakResults();
+                    } else {
+                        this.showError('Analysis failed: ' + result.error);
+                        this.speak('Sorry, I could not analyze your crop photo. Please try again.');
+                    }
+                } catch (error) {
+                    this.showError('Network error: ' + error.message);
+                    this.speak('Sorry, there was a network error. Please check your internet connection.');
+                }
+            }
+            
+            displayResults(analysis) {
+                const resultsDiv = document.getElementById('resultsContent');
+                const cropInfo = analysis.crop_identification || {};
+                const healthInfo = analysis.health_assessment || {};
+                const pestInfo = analysis.pest_detection || {};
+                const diseaseInfo = analysis.disease_detection || {};
+                
+                let html = `
+                    <div class="result-card">
+                        <h5><i class="fas fa-seedling me-2"></i>Crop Identification</h5>
+                        <p><strong>Crop Type:</strong> ${cropInfo.predicted_crop || 'Unknown'}</p>
+                        <p><strong>Confidence:</strong> ${((cropInfo.confidence || 0) * 100).toFixed(1)}%</p>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h5><i class="fas fa-heartbeat me-2"></i>Health Assessment</h5>
+                        <p><strong>Status:</strong> ${healthInfo.health_status || 'Unknown'}</p>
+                        <p><strong>Score:</strong> ${analysis.overall_health_score?.toFixed(1) || 'N/A'}%</p>
+                    </div>
+                `;
+                
+                if (pestInfo.detected_pests && pestInfo.detected_pests.length > 0) {
+                    html += `
+                        <div class="result-card">
+                            <h5><i class="fas fa-bug me-2"></i>Pest Detection</h5>
+                            <p><strong>Risk Level:</strong> ${pestInfo.pest_risk_level || 'Unknown'}</p>
+                            <ul>
+                    `;
+                    pestInfo.detected_pests.forEach(pest => {
+                        if (pest.pest !== 'No Pest Detected') {
+                            html += `<li>${pest.pest} (${(pest.confidence * 100).toFixed(1)}%)</li>`;
+                        }
+                    });
+                    html += `</ul></div>`;
+                }
+                
+                if (diseaseInfo.detected_diseases && diseaseInfo.detected_diseases.length > 0) {
+                    html += `
+                        <div class="result-card">
+                            <h5><i class="fas fa-virus me-2"></i>Disease Detection</h5>
+                            <p><strong>Risk Level:</strong> ${diseaseInfo.disease_risk_level || 'Unknown'}</p>
+                            <ul>
+                    `;
+                    diseaseInfo.detected_diseases.forEach(disease => {
+                        if (disease.disease !== 'No Disease Detected') {
+                            html += `<li>${disease.disease} (${(disease.confidence * 100).toFixed(1)}%)</li>`;
+                        }
+                    });
+                    html += `</ul></div>`;
+                }
+                
+                if (analysis.recommendations && analysis.recommendations.length > 0) {
+                    html += `
+                        <div class="result-card">
+                            <h5><i class="fas fa-lightbulb me-2"></i>Recommendations</h5>
+                            <ul>
+                    `;
+                    analysis.recommendations.forEach(rec => {
+                        html += `<li>${rec}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+                
+                resultsDiv.innerHTML = html;
+                document.getElementById('analysisResults').style.display = 'block';
+            }
+            
+            speakResults() {
+                const resultsDiv = document.getElementById('resultsContent');
+                if (!resultsDiv || resultsDiv.children.length === 0) {
+                    this.speak('No analysis results available. Please analyze a crop photo first.');
+                    return;
+                }
+                
+                let speechText = 'Here are your crop analysis results. ';
+                
+                // Crop identification
+                const cropCard = resultsDiv.querySelector('.result-card');
+                if (cropCard) {
+                    const cropType = cropCard.querySelector('strong')?.nextSibling?.textContent?.trim();
+                    if (cropType) {
+                        speechText += `Your crop appears to be ${cropType}. `;
+                    }
+                }
+                
+                // Health assessment
+                const healthCards = resultsDiv.querySelectorAll('.result-card');
+                healthCards.forEach(card => {
+                    const title = card.querySelector('h5')?.textContent;
+                    if (title && title.includes('Health')) {
+                        const status = card.querySelector('p')?.textContent;
+                        if (status) {
+                            speechText += `Health status: ${status}. `;
+                        }
+                    }
+                });
+                
+                // Recommendations
+                const recCard = Array.from(healthCards).find(card => 
+                    card.querySelector('h5')?.textContent?.includes('Recommendations')
+                );
+                if (recCard) {
+                    const recommendations = Array.from(recCard.querySelectorAll('li')).map(li => li.textContent);
+                    if (recommendations.length > 0) {
+                        speechText += `Recommendations: ${recommendations.join('. ')}. `;
+                    }
+                }
+                
+                speechText += 'Would you like me to repeat any specific information?';
+                this.speak(speechText);
+            }
+            
+            showError(message) {
+                console.error(message);
+                this.updateStatus('Error: ' + message);
+            }
+        }
+        
+        // Global functions for HTML onclick events
+        let voiceAssistant;
+        
+        function setLanguage(lang) {
+            if (voiceAssistant) {
+                voiceAssistant.setLanguage(lang);
+            }
+        }
+        
+        function toggleVoiceRecognition() {
+            if (voiceAssistant) {
+                voiceAssistant.toggleVoiceRecognition();
+            }
+        }
+        
+        function startCamera() {
+            if (voiceAssistant) {
+                voiceAssistant.startCamera();
+            }
+        }
+        
+        function capturePhoto() {
+            if (voiceAssistant) {
+                voiceAssistant.capturePhoto();
+            }
+        }
+        
+        function uploadPhoto() {
+            if (voiceAssistant) {
+                voiceAssistant.uploadPhoto();
+            }
+        }
+        
+        function handleFileUpload(event) {
+            if (voiceAssistant) {
+                voiceAssistant.handleFileUpload(event);
+            }
+        }
+        
+        function analyzeWithVoice() {
+            if (voiceAssistant) {
+                voiceAssistant.analyzeWithVoice();
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            voiceAssistant = new VoiceAssistant();
+        });
+    </script>
+</body>
+</html>

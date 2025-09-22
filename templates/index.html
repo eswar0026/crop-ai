@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}Crop Yield Prediction - CropAI{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section bg-gradient-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">AI-Powered Crop Yield Prediction</h1>
+                <p class="lead mb-4">Maximize your agricultural productivity with data-driven insights and intelligent recommendations for irrigation, fertilization, and pest control.</p>
+                <div class="d-flex gap-3">
+                    <a href="#prediction-form" class="btn btn-light btn-lg">
+                        <i class="fas fa-calculator me-2"></i>Predict Yield
+                    </a>
+                <a href="{{ url_for('camera') }}" class="btn btn-outline-light btn-lg me-3">
+                    <i class="fas fa-camera me-2"></i>Camera Analysis
+                </a>
+                <a href="{{ url_for('voice_assistant') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-microphone me-2"></i>Voice Assistant
+                </a>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-chart-bar me-2"></i>View Dashboard
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-image text-center">
+                    <i class="fas fa-seedling display-1 text-success"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12">
+                <h2 class="display-5 fw-bold">Key Features</h2>
+                <p class="lead text-muted">Empowering farmers with cutting-edge AI technology</p>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-brain fa-3x text-primary"></i>
+                    </div>
+                    <h4>AI Prediction</h4>
+                    <p class="text-muted">Advanced machine learning models predict crop yields with high accuracy using historical data and environmental factors.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-lightbulb fa-3x text-warning"></i>
+                    </div>
+                    <h4>Smart Recommendations</h4>
+                    <p class="text-muted">Get personalized recommendations for irrigation, fertilization, and pest control tailored to your specific crop and region.</p>
+                </div>
+            </div>
+                <div class="col-md-4">
+                    <div class="feature-card text-center p-4 h-100">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-camera fa-3x text-info"></i>
+                        </div>
+                        <h4>Camera Analysis</h4>
+                        <p class="text-muted">AI-powered crop identification, health assessment, pest detection, and disease diagnosis using your smartphone camera.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card text-center p-4 h-100">
+                        <div class="feature-icon mb-3">
+                            <i class="fas fa-microphone fa-3x text-success"></i>
+                        </div>
+                        <h4>Voice Assistant</h4>
+                        <p class="text-muted">AI voice assistant for illiterate farmers. Speak in your language and get spoken analysis results and recommendations.</p>
+                    </div>
+                </div>
+        </div>
+        <div class="row g-4 mt-2">
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-line fa-3x text-success"></i>
+                    </div>
+                    <h4>Data Analytics</h4>
+                    <p class="text-muted">Comprehensive analytics and visualizations to understand trends and optimize your farming practices.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Prediction Form Section -->
+<section id="prediction-form" class="py-5 bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-success text-white">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-calculator me-2"></i>Crop Yield Prediction
+                        </h3>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="predictionForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="crop" class="form-label">Crop Type</label>
+                                    <select class="form-select" id="crop" name="crop" required>
+                                        <option value="">Select Crop</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="year" class="form-label">Crop Year</label>
+                                    <input type="number" class="form-control" id="year" name="year" 
+                                           min="1997" max="2025" value="2024" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="season" class="form-label">Season</label>
+                                    <select class="form-select" id="season" name="season" required>
+                                        <option value="">Select Season</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="state" class="form-label">State</label>
+                                    <select class="form-select" id="state" name="state" required>
+                                        <option value="">Select State</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="area" class="form-label">Area (hectares)</label>
+                                    <input type="number" class="form-control" id="area" name="area" 
+                                           min="0.1" step="0.1" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="production" class="form-label">Expected Production (tons)</label>
+                                    <input type="number" class="form-control" id="production" name="production" 
+                                           min="0" step="0.1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="rainfall" class="form-label">Annual Rainfall (mm)</label>
+                                    <input type="number" class="form-control" id="rainfall" name="rainfall" 
+                                           min="0" step="0.1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="fertilizer" class="form-label">Fertilizer (kg)</label>
+                                    <input type="number" class="form-control" id="fertilizer" name="fertilizer" 
+                                           min="0" step="0.1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="pesticide" class="form-label">Pesticide (kg)</label>
+                                    <input type="number" class="form-control" id="pesticide" name="pesticide" 
+                                           min="0" step="0.1" required>
+                                </div>
+                            </div>
+                            <div class="text-center mt-4">
+                                <button type="submit" class="btn btn-success btn-lg px-5">
+                                    <i class="fas fa-magic me-2"></i>Predict Yield
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Results Section -->
+<section id="results" class="py-5" style="display: none;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Prediction Results
+                        </h3>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="prediction-card text-center p-4 bg-light rounded">
+                                    <h4 class="text-primary">Predicted Yield</h4>
+                                    <div class="display-4 fw-bold text-success" id="predictedYield">-</div>
+                                    <p class="text-muted">tons per hectare</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="recommendations-card">
+                                    <h4 class="text-primary mb-3">Optimization Suggestions</h4>
+                                    <div id="optimizationSuggestions"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5 class="text-primary">Irrigation Recommendations</h5>
+                                <ul id="irrigationRecommendations" class="list-unstyled"></ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="text-primary">Fertilization Tips</h5>
+                                <ul id="fertilizationRecommendations" class="list-unstyled"></ul>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5 class="text-primary">Pest Control Tips</h5>
+                                <ul id="pestControlRecommendations" class="list-unstyled"></ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="text-primary">Feature Importance</h5>
+                                <div id="featureImportance"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="spinner-border text-success mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>Analyzing your data...</h5>
+                <p class="text-muted">Please wait while our AI models process your information.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load dropdown options
+    loadDropdownOptions();
+    
+    // Handle form submission
+    document.getElementById('predictionForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        predictYield();
+    });
+});
+
+function loadDropdownOptions() {
+    // Load crops
+    fetch('/crops')
+        .then(response => response.json())
+        .then(data => {
+            const cropSelect = document.getElementById('crop');
+            data.crops.forEach(crop => {
+                const option = document.createElement('option');
+                option.value = crop;
+                option.textContent = crop;
+                cropSelect.appendChild(option);
+            });
+        });
+    
+    // Load states
+    fetch('/states')
+        .then(response => response.json())
+        .then(data => {
+            const stateSelect = document.getElementById('state');
+            data.states.forEach(state => {
+                const option = document.createElement('option');
+                option.value = state;
+                option.textContent = state;
+                stateSelect.appendChild(option);
+            });
+        });
+    
+    // Load seasons
+    fetch('/seasons')
+        .then(response => response.json())
+        .then(data => {
+            const seasonSelect = document.getElementById('season');
+            data.seasons.forEach(season => {
+                const option = document.createElement('option');
+                option.value = season;
+                option.textContent = season;
+                seasonSelect.appendChild(option);
+            });
+        });
+}
+
+function predictYield() {
+    const form = document.getElementById('predictionForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData);
+    
+    // Show loading modal
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    loadingModal.show();
+    
+    // Make prediction request
+    fetch('/predict', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        loadingModal.hide();
+        
+        if (result.success) {
+            displayResults(result);
+        } else {
+            alert('Error: ' + result.error);
+        }
+    })
+    .catch(error => {
+        loadingModal.hide();
+        alert('Error: ' + error.message);
+    });
+}
+
+function displayResults(result) {
+    // Show results section
+    document.getElementById('results').style.display = 'block';
+    
+    // Update predicted yield
+    document.getElementById('predictedYield').textContent = result.predicted_yield;
+    
+    // Update optimization suggestions
+    const optimizationDiv = document.getElementById('optimizationSuggestions');
+    optimizationDiv.innerHTML = '';
+    if (result.recommendations.optimization_suggestions) {
+        result.recommendations.optimization_suggestions.forEach(suggestion => {
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-warning';
+            alert.textContent = suggestion;
+            optimizationDiv.appendChild(alert);
+        });
+    }
+    
+    // Update recommendations
+    updateRecommendations('irrigationRecommendations', result.recommendations.irrigation);
+    updateRecommendations('fertilizationRecommendations', result.recommendations.fertilization);
+    updateRecommendations('pestControlRecommendations', result.recommendations.pest_control);
+    
+    // Update feature importance
+    if (result.feature_importance) {
+        const importanceDiv = document.getElementById('featureImportance');
+        importanceDiv.innerHTML = '';
+        result.feature_importance.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'mb-2';
+            div.innerHTML = `
+                <div class="d-flex justify-content-between">
+                    <span>${item.feature}</span>
+                    <span class="badge bg-primary">${(item.importance * 100).toFixed(1)}%</span>
+                </div>
+                <div class="progress" style="height: 5px;">
+                    <div class="progress-bar" style="width: ${item.importance * 100}%"></div>
+                </div>
+            `;
+            importanceDiv.appendChild(div);
+        });
+    }
+    
+    // Scroll to results
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateRecommendations(elementId, recommendations) {
+    const element = document.getElementById(elementId);
+    element.innerHTML = '';
+    recommendations.forEach(rec => {
+        const li = document.createElement('li');
+        li.className = 'mb-2';
+        li.innerHTML = `<i class="fas fa-check-circle text-success me-2"></i>${rec}`;
+        element.appendChild(li);
+    });
+}
+</script>
+{% endblock %}

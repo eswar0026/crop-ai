@@ -1,0 +1,6 @@
+{
+  "Bacterial_Blight": 0,
+  "Fungal_Leaf_Spot": 1,
+  "No_Disease": 2,
+  "Powdery_Mildew": 3
+}

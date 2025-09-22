@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>CropAI Mobile</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#28a745">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CropAI">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+	<!-- Project CSS -->
+	<link rel="stylesheet" href="/static/css/style.css">
+    
+    <style>
+        :root {
+            --primary-color: #28a745;
+            --secondary-color: #20c997;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            min-height: 100vh;
+        }
+        
+        .mobile-container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0;
+        }
+        
+        .mobile-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .mobile-nav {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0.5rem 0;
+            position: sticky;
+            top: 80px;
+            z-index: 999;
+        }
+        
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem;
+        }
+        
+        .nav-item.active {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 8px;
+        }
+        
+        .mobile-content {
+            padding: 1rem;
+            min-height: calc(100vh - 200px);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+        }
+        
+        .btn {
+            border-radius: 10px;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 0.75rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+        }
+        
+        .prediction-result {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 2px solid var(--primary-color);
+        }
+        
+        .yield-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 1rem 0;
+        }
+        
+        .recommendation-item {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        @media (max-width: 576px) {
+            .mobile-content {
+                padding: 0.5rem;
+            }
+            
+            .yield-display {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Mobile Header -->
+        <div class="mobile-header">
+            <h4 class="mb-0">
+                <i class="fas fa-seedling me-2"></i>CropAI Mobile
+            </h4>
+            <small>AI-Powered Crop Yield Prediction</small>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div class="mobile-nav">
+            <div class="d-flex">
+                <div class="nav-item active" onclick="showTab('predict')">
+                    <i class="fas fa-calculator"></i>
+                    <div class="small">Predict</div>
+                </div>
+                <div class="nav-item" onclick="showTab('dashboard')">
+                    <i class="fas fa-chart-bar"></i>
+                    <div class="small">Dashboard</div>
+                </div>
+                <div class="nav-item" onclick="showTab('recommendations')">
+                    <i class="fas fa-lightbulb"></i>
+                    <div class="small">Tips</div>
+                </div>
+                <div class="nav-item" onclick="showTab('settings')">
+                    <i class="fas fa-cog"></i>
+                    <div class="small">Settings</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Content -->
+        <div class="mobile-content">
+            <!-- Prediction Tab -->
+            <div id="predict-tab" class="tab-content active">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-calculator me-2"></i>Crop Yield Prediction
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form id="mobilePredictionForm">
+                            <div class="mb-3">
+                                <label class="form-label">Crop Type</label>
+                                <select class="form-select" id="mobileCrop" required>
+                                    <option value="">Select Crop</option>
+                                </select>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Year</label>
+                                        <input type="number" class="form-control" id="mobileYear" 
+                                               value="2024" min="1997" max="2025" required>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Season</label>
+                                        <select class="form-select" id="mobileSeason" required>
+                                            <option value="">Select Season</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">State</label>
+                                <select class="form-select" id="mobileState" required>
+                                    <option value="">Select State</option>
+                                </select>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Area (ha)</label>
+                                        <input type="number" class="form-control" id="mobileArea" 
+                                               min="0.1" step="0.1" required>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Production (tons)</label>
+                                        <input type="number" class="form-control" id="mobileProduction" 
+                                               min="0" step="0.1" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Rainfall (mm)</label>
+                                        <input type="number" class="form-control" id="mobileRainfall" 
+                                               min="0" step="0.1" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Fertilizer (kg)</label>
+                                        <input type="number" class="form-control" id="mobileFertilizer" 
+                                               min="0" step="0.1" required>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="mb-3">
+                                        <label class="form-label">Pesticide (kg)</label>
+                                        <input type="number" class="form-control" id="mobilePesticide" 
+                                               min="0" step="0.1" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-magic me-2"></i>Predict Yield
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Results -->
+                <div id="mobileResults" class="card" style="display: none;">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Prediction Results
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="prediction-result">
+                            <h6>Predicted Yield</h6>
+                            <div class="yield-display" id="mobilePredictedYield">-</div>
+                            <small class="text-muted">tons per hectare</small>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <h6 class="text-primary">Optimization Suggestions</h6>
+                            <div id="mobileOptimizationSuggestions"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dashboard Tab -->
+            <div id="dashboard-tab" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="mobileTotalRecords">-</div>
+                        <div class="stat-label">Total Records</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="mobileCropTypes">-</div>
+                        <div class="stat-label">Crop Types</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="mobileStates">-</div>
+                        <div class="stat-label">States</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="mobileAvgYield">-</div>
+                        <div class="stat-label">Avg Yield</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>Top Crops
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="mobileTopCrops"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recommendations Tab -->
+            <div id="recommendations-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header bg-warning text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-lightbulb me-2"></i>Farming Tips
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="recommendation-item">
+                            <h6 class="text-success">Irrigation Tips</h6>
+                            <ul class="mb-0 small">
+                                <li>Monitor soil moisture regularly</li>
+                                <li>Irrigate based on crop growth stage</li>
+                                <li>Ensure proper drainage</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="recommendation-item">
+                            <h6 class="text-primary">Fertilization Tips</h6>
+                            <ul class="mb-0 small">
+                                <li>Apply fertilizers based on soil test results</li>
+                                <li>Use balanced NPK fertilizers</li>
+                                <li>Consider organic alternatives</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="recommendation-item">
+                            <h6 class="text-warning">Pest Control Tips</h6>
+                            <ul class="mb-0 small">
+                                <li>Monitor crops regularly for pest attacks</li>
+                                <li>Use integrated pest management practices</li>
+                                <li>Practice crop rotation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Tab -->
+            <div id="settings-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>Settings
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Language</label>
+                            <select class="form-select" id="mobileLanguage">
+                                <option value="en">English</option>
+                                <option value="hi">हिन्दी</option>
+                                <option value="te">తెలుగు</option>
+                                <option value="ta">தமிழ்</option>
+                                <option value="bn">বাংলা</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Units</label>
+                            <select class="form-select" id="mobileUnits">
+                                <option value="metric">Metric (kg, ha)</option>
+                                <option value="imperial">Imperial (lbs, acres)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="mobileNotifications">
+                            <label class="form-check-label" for="mobileNotifications">
+                                Enable Notifications
+                            </label>
+                        </div>
+                        
+                        <button class="btn btn-outline-primary w-100" onclick="saveSettings()">
+                            <i class="fas fa-save me-2"></i>Save Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div id="mobileLoadingSpinner" class="loading-spinner">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Processing...</p>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Mobile App JavaScript
+        let currentTab = 'predict';
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDropdownOptions();
+            loadDashboardData();
+            loadSettings();
+        });
+        
+        // Tab switching
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to nav item
+            event.target.closest('.nav-item').classList.add('active');
+            
+            currentTab = tabName;
+        }
+        
+        // Load dropdown options
+        function loadDropdownOptions() {
+            // Load crops
+            fetch('/crops')
+                .then(response => response.json())
+                .then(data => {
+                    const cropSelect = document.getElementById('mobileCrop');
+                    data.crops.forEach(crop => {
+                        const option = document.createElement('option');
+                        option.value = crop;
+                        option.textContent = crop;
+                        cropSelect.appendChild(option);
+                    });
+                });
+            
+            // Load states
+            fetch('/states')
+                .then(response => response.json())
+                .then(data => {
+                    const stateSelect = document.getElementById('mobileState');
+                    data.states.forEach(state => {
+                        const option = document.createElement('option');
+                        option.value = state;
+                        option.textContent = state;
+                        stateSelect.appendChild(option);
+                    });
+                });
+            
+            // Load seasons
+            fetch('/seasons')
+                .then(response => response.json())
+                .then(data => {
+                    const seasonSelect = document.getElementById('mobileSeason');
+                    data.seasons.forEach(season => {
+                        const option = document.createElement('option');
+                        option.value = season;
+                        option.textContent = season;
+                        seasonSelect.appendChild(option);
+                    });
+                });
+        }
+        
+        // Handle form submission
+        document.getElementById('mobilePredictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            predictYieldMobile();
+        });
+        
+        // Predict yield
+        function predictYieldMobile() {
+            const formData = {
+                crop: document.getElementById('mobileCrop').value,
+                year: document.getElementById('mobileYear').value,
+                season: document.getElementById('mobileSeason').value,
+                state: document.getElementById('mobileState').value,
+                area: document.getElementById('mobileArea').value,
+                production: document.getElementById('mobileProduction').value,
+                rainfall: document.getElementById('mobileRainfall').value,
+                fertilizer: document.getElementById('mobileFertilizer').value,
+                pesticide: document.getElementById('mobilePesticide').value
+            };
+            
+            // Show loading
+            document.getElementById('mobileLoadingSpinner').style.display = 'block';
+            
+            // Make prediction request
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(result => {
+                document.getElementById('mobileLoadingSpinner').style.display = 'none';
+                
+                if (result.success) {
+                    displayMobileResults(result);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            })
+            .catch(error => {
+                document.getElementById('mobileLoadingSpinner').style.display = 'none';
+                alert('Error: ' + error.message);
+            });
+        }
+        
+        // Display results
+        function displayMobileResults(result) {
+            // Show results
+            document.getElementById('mobileResults').style.display = 'block';
+            
+            // Update predicted yield
+            document.getElementById('mobilePredictedYield').textContent = result.predicted_yield;
+            
+            // Update optimization suggestions
+            const optimizationDiv = document.getElementById('mobileOptimizationSuggestions');
+            optimizationDiv.innerHTML = '';
+            
+            if (result.recommendations.optimization_suggestions) {
+                result.recommendations.optimization_suggestions.forEach(suggestion => {
+                    const div = document.createElement('div');
+                    div.className = 'alert alert-warning small';
+                    div.textContent = suggestion;
+                    optimizationDiv.appendChild(div);
+                });
+            }
+            
+            // Scroll to results
+            document.getElementById('mobileResults').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Load dashboard data
+        function loadDashboardData() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('mobileTotalRecords').textContent = data.total_records.toLocaleString();
+                    document.getElementById('mobileCropTypes').textContent = data.total_crops;
+                    document.getElementById('mobileStates').textContent = data.total_states;
+                    document.getElementById('mobileAvgYield').textContent = data.avg_yield;
+                    
+                    // Display top crops
+                    const topCropsDiv = document.getElementById('mobileTopCrops');
+                    const topCrops = Object.entries(data.top_crops).slice(0, 5);
+                    
+                    topCropsDiv.innerHTML = '';
+                    topCrops.forEach(([crop, yield_val]) => {
+                        const div = document.createElement('div');
+                        div.className = 'd-flex justify-content-between align-items-center mb-2';
+                        div.innerHTML = `
+                            <span class="small">${crop}</span>
+                            <span class="badge bg-success">${yield_val.toFixed(2)}</span>
+                        `;
+                        topCropsDiv.appendChild(div);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading dashboard data:', error);
+                });
+        }
+        
+        // Load settings
+        function loadSettings() {
+            const savedLanguage = localStorage.getItem('mobileLanguage') || 'en';
+            const savedUnits = localStorage.getItem('mobileUnits') || 'metric';
+            const savedNotifications = localStorage.getItem('mobileNotifications') === 'true';
+            
+            document.getElementById('mobileLanguage').value = savedLanguage;
+            document.getElementById('mobileUnits').value = savedUnits;
+            document.getElementById('mobileNotifications').checked = savedNotifications;
+        }
+        
+        // Save settings
+        function saveSettings() {
+            const language = document.getElementById('mobileLanguage').value;
+            const units = document.getElementById('mobileUnits').value;
+            const notifications = document.getElementById('mobileNotifications').checked;
+            
+            localStorage.setItem('mobileLanguage', language);
+            localStorage.setItem('mobileUnits', units);
+            localStorage.setItem('mobileNotifications', notifications);
+            
+            alert('Settings saved successfully!');
+        }
+        
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker registration failed');
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

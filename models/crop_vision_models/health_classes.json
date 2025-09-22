@@ -1,0 +1,7 @@
+{
+  "Diseased": 0,
+  "Healthy": 1,
+  "Mild_Stress": 2,
+  "Moderate_Stress": 3,
+  "Severe_Stress": 4
+}

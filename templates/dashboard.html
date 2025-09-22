@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - CropAI{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<section class="py-4 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="display-5 fw-bold">Analytics Dashboard</h1>
+                <p class="lead text-muted">Comprehensive insights into crop yield data and trends</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Cards -->
+<section class="py-4">
+    <div class="container">
+        <div class="row g-4" id="statsCards">
+            <!-- Stats will be loaded here -->
+        </div>
+    </div>
+</section>
+
+<!-- Charts Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Top Crops Chart -->
+            <div class="col-lg-6">
+                <div class="card shadow">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>Top Performing Crops
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="topCropsChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Top States Chart -->
+            <div class="col-lg-6">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>Top Performing States
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="topStatesChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Data Table Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-table me-2"></i>Dataset Overview
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Crop</th>
+                                        <th>State</th>
+                                        <th>Season</th>
+                                        <th>Year</th>
+                                        <th>Area (ha)</th>
+                                        <th>Production (tons)</th>
+                                        <th>Yield (tons/ha)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataTableBody">
+                                    <!-- Data will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Loading Spinner -->
+<div id="loadingSpinner" class="text-center py-5">
+    <div class="spinner-border text-success" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-3">Loading dashboard data...</p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+function loadDashboardData() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            displayStats(data);
+            createCharts(data);
+            hideLoadingSpinner();
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+            hideLoadingSpinner();
+        });
+}
+
+function displayStats(stats) {
+    const statsCards = document.getElementById('statsCards');
+    statsCards.innerHTML = `
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-database fa-2x mb-3"></i>
+                    <h3 class="card-title">${stats.total_records.toLocaleString()}</h3>
+                    <p class="card-text">Total Records</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-seedling fa-2x mb-3"></i>
+                    <h3 class="card-title">${stats.total_crops}</h3>
+                    <p class="card-text">Crop Types</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-map fa-2x mb-3"></i>
+                    <h3 class="card-title">${stats.total_states}</h3>
+                    <p class="card-text">States</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line fa-2x mb-3"></i>
+                    <h3 class="card-title">${stats.avg_yield}</h3>
+                    <p class="card-text">Avg Yield (tons/ha)</p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function createCharts(stats) {
+    // Top Crops Chart
+    const topCropsCtx = document.getElementById('topCropsChart').getContext('2d');
+    const topCropsData = Object.entries(stats.top_crops).slice(0, 10);
+    
+    new Chart(topCropsCtx, {
+        type: 'bar',
+        data: {
+            labels: topCropsData.map(item => item[0]),
+            datasets: [{
+                label: 'Average Yield (tons/ha)',
+                data: topCropsData.map(item => item[1]),
+                backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+    
+    // Top States Chart
+    const topStatesCtx = document.getElementById('topStatesChart').getContext('2d');
+    const topStatesData = Object.entries(stats.top_states).slice(0, 10);
+    
+    new Chart(topStatesCtx, {
+        type: 'doughnut',
+        data: {
+            labels: topStatesData.map(item => item[0]),
+            datasets: [{
+                data: topStatesData.map(item => item[1]),
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                    '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function hideLoadingSpinner() {
+    document.getElementById('loadingSpinner').style.display = 'none';
+}
+
+// Load sample data for the table (in a real app, this would come from an API)
+function loadSampleData() {
+    const sampleData = [
+        ['Rice', 'Punjab', 'Kharif', '2020', '1000', '3000', '3.0'],
+        ['Wheat', 'Haryana', 'Rabi', '2020', '800', '2400', '3.0'],
+        ['Maize', 'Karnataka', 'Kharif', '2020', '500', '1500', '3.0'],
+        ['Sugarcane', 'Maharashtra', 'Kharif', '2020', '2000', '100000', '50.0'],
+        ['Cotton', 'Gujarat', 'Kharif', '2020', '1500', '3000', '2.0']
+    ];
+    
+    const tbody = document.getElementById('dataTableBody');
+    tbody.innerHTML = '';
+    
+    sampleData.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+            const td = document.createElement('td');
+            td.textContent = cell;
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+}
+
+// Load sample data when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadSampleData();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropAI - Mobile Camera Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .camera-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+            overflow: hidden;
+        }
+        
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .camera-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .capture-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid white;
+            background: #28a745;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .capture-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.5);
+        }
+        
+        .capture-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid white;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .analysis-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .analysis-content {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #28a745;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .crop-card {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+        }
+        
+        .health-score {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .health-excellent { color: #28a745; }
+        .health-good { color: #17a2b8; }
+        .health-fair { color: #ffc107; }
+        .health-poor { color: #dc3545; }
+        
+        .recommendation-item {
+            background: #e9ecef;
+            border-left: 4px solid #28a745;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .pest-item, .disease-item {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 8px;
+            margin: 3px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .camera-permission {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 100;
+        }
+        
+        .permission-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .permission-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="camera-container">
+        <!-- Camera Permission Request -->
+        <div id="permissionRequest" class="camera-permission">
+            <i class="fas fa-camera fa-3x mb-3"></i>
+            <h3>Camera Access Required</h3>
+            <p>Please allow camera access to analyze your crops</p>
+            <button id="requestPermission" class="permission-btn">
+                <i class="fas fa-camera me-2"></i>Enable Camera
+            </button>
+        </div>
+        
+        <!-- Video Element -->
+        <video id="videoElement" autoplay muted playsinline style="display: none;"></video>
+        
+        <!-- Camera Controls -->
+        <div id="cameraControls" class="camera-controls" style="display: none;">
+            <button id="switchCamera" class="control-btn" title="Switch Camera">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+            <button id="capturePhoto" class="capture-btn" title="Capture Photo">
+                <i class="fas fa-camera"></i>
+            </button>
+            <button id="uploadPhoto" class="control-btn" title="Upload Photo">
+                <i class="fas fa-upload"></i>
+            </button>
+        </div>
+        
+        <!-- Analysis Overlay -->
+        <div id="analysisOverlay" class="analysis-overlay">
+            <div class="analysis-content">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4><i class="fas fa-seedling me-2"></i>Crop Analysis Results</h4>
+                    <button id="closeAnalysis" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div id="loadingAnalysis" class="text-center">
+                    <div class="loading-spinner"></div>
+                    <p>Analyzing your crop image...</p>
+                    <small class="text-muted">This may take a few seconds</small>
+                </div>
+                
+                <div id="analysisResults" style="display: none;">
+                    <!-- Analysis results will be populated here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Hidden file input for photo upload -->
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        class CropCamera {
+            constructor() {
+                this.video = document.getElementById('videoElement');
+                this.canvas = document.createElement('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.stream = null;
+                this.currentFacingMode = 'environment';
+                
+                this.initializeEventListeners();
+            }
+            
+            initializeEventListeners() {
+                // Permission request
+                document.getElementById('requestPermission').addEventListener('click', () => {
+                    this.requestCameraPermission();
+                });
+                
+                // Camera controls
+                document.getElementById('capturePhoto').addEventListener('click', () => {
+                    this.capturePhoto();
+                });
+                
+                document.getElementById('switchCamera').addEventListener('click', () => {
+                    this.switchCamera();
+                });
+                
+                document.getElementById('uploadPhoto').addEventListener('click', () => {
+                    document.getElementById('fileInput').click();
+                });
+                
+                // File upload
+                document.getElementById('fileInput').addEventListener('change', (e) => {
+                    this.handleFileUpload(e.target.files[0]);
+                });
+                
+                // Close analysis
+                document.getElementById('closeAnalysis').addEventListener('click', () => {
+                    this.closeAnalysis();
+                });
+            }
+            
+            async requestCameraPermission() {
+                try {
+                    const constraints = {
+                        video: {
+                            facingMode: this.currentFacingMode,
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    };
+                    
+                    this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.video.srcObject = this.stream;
+                    this.video.style.display = 'block';
+                    
+                    document.getElementById('permissionRequest').style.display = 'none';
+                    document.getElementById('cameraControls').style.display = 'flex';
+                    
+                } catch (error) {
+                    console.error('Error accessing camera:', error);
+                    this.showError('Camera access denied. Please enable camera permissions and try again.');
+                }
+            }
+            
+            async switchCamera() {
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => track.stop());
+                }
+                
+                this.currentFacingMode = this.currentFacingMode === 'environment' ? 'user' : 'environment';
+                await this.requestCameraPermission();
+            }
+            
+            capturePhoto() {
+                if (!this.video.videoWidth || !this.video.videoHeight) {
+                    this.showError('Camera not ready. Please try again.');
+                    return;
+                }
+                
+                // Set canvas dimensions
+                this.canvas.width = this.video.videoWidth;
+                this.canvas.height = this.video.videoHeight;
+                
+                // Draw video frame to canvas
+                this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+                
+                // Convert to blob and analyze
+                this.canvas.toBlob((blob) => {
+                    this.analyzeImage(blob);
+                }, 'image/jpeg', 0.8);
+            }
+            
+            handleFileUpload(file) {
+                if (!file) return;
+                
+                if (!file.type.startsWith('image/')) {
+                    this.showError('Please select an image file.');
+                    return;
+                }
+                
+                this.analyzeImage(file);
+            }
+            
+            async analyzeImage(imageBlob) {
+                this.showAnalysisOverlay();
+                
+                try {
+                    const formData = new FormData();
+                    formData.append('image', imageBlob);
+                    formData.append('enhance_image', 'true');
+                    formData.append('analyze_regions', 'true');
+                    
+                    const response = await fetch('/api/vision/analyze', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.displayAnalysisResults(result.analysis);
+                    } else {
+                        this.showError(result.error || 'Analysis failed. Please try again.');
+                    }
+                    
+                } catch (error) {
+                    console.error('Analysis error:', error);
+                    this.showError('Network error. Please check your connection and try again.');
+                }
+            }
+            
+            showAnalysisOverlay() {
+                document.getElementById('analysisOverlay').style.display = 'flex';
+                document.getElementById('loadingAnalysis').style.display = 'block';
+                document.getElementById('analysisResults').style.display = 'none';
+            }
+            
+            displayAnalysisResults(analysis) {
+                document.getElementById('loadingAnalysis').style.display = 'none';
+                document.getElementById('analysisResults').style.display = 'block';
+                
+                const resultsDiv = document.getElementById('analysisResults');
+                resultsDiv.innerHTML = this.generateAnalysisHTML(analysis);
+            }
+            
+            generateAnalysisHTML(analysis) {
+                const cropInfo = analysis.crop_identification || {};
+                const healthInfo = analysis.health_assessment || {};
+                const pestInfo = analysis.pest_detection || {};
+                const diseaseInfo = analysis.disease_detection || {};
+                const recommendations = analysis.recommendations || [];
+                
+                let html = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="crop-card">
+                                <h5><i class="fas fa-seedling me-2"></i>Crop Identification</h5>
+                                <h4 class="text-primary">${cropInfo.predicted_crop || 'Unknown'}</h4>
+                                <p class="text-muted">Confidence: ${((cropInfo.confidence || 0) * 100).toFixed(1)}%</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="crop-card">
+                                <h5><i class="fas fa-heartbeat me-2"></i>Health Assessment</h5>
+                                <div class="health-score ${this.getHealthClass(analysis.overall_health_score)}">
+                                    ${analysis.overall_health_score?.toFixed(1) || 'N/A'}%
+                                </div>
+                                <p class="text-muted">Status: ${healthInfo.health_status || 'Unknown'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Pest detection
+                if (pestInfo.detected_pests && pestInfo.detected_pests.length > 0) {
+                    html += `
+                        <div class="crop-card">
+                            <h5><i class="fas fa-bug me-2"></i>Pest Detection</h5>
+                            <p class="text-warning">Risk Level: ${pestInfo.pest_risk_level || 'Unknown'}</p>
+                            <div class="mt-2">
+                    `;
+                    
+                    pestInfo.detected_pests.forEach(pest => {
+                        if (pest.pest !== 'No Pest Detected') {
+                            html += `
+                                <div class="pest-item">
+                                    <strong>${pest.pest}</strong> 
+                                    <span class="badge bg-warning">${(pest.confidence * 100).toFixed(1)}%</span>
+                                </div>
+                            `;
+                        }
+                    });
+                    
+                    html += `</div></div>`;
+                }
+                
+                // Disease detection
+                if (diseaseInfo.detected_diseases && diseaseInfo.detected_diseases.length > 0) {
+                    html += `
+                        <div class="crop-card">
+                            <h5><i class="fas fa-virus me-2"></i>Disease Detection</h5>
+                            <p class="text-danger">Risk Level: ${diseaseInfo.disease_risk_level || 'Unknown'}</p>
+                            <div class="mt-2">
+                    `;
+                    
+                    diseaseInfo.detected_diseases.forEach(disease => {
+                        if (disease.disease !== 'No Disease Detected') {
+                            html += `
+                                <div class="disease-item">
+                                    <strong>${disease.disease}</strong> 
+                                    <span class="badge bg-danger">${(disease.confidence * 100).toFixed(1)}%</span>
+                                </div>
+                            `;
+                        }
+                    });
+                    
+                    html += `</div></div>`;
+                }
+                
+                // Recommendations
+                if (recommendations.length > 0) {
+                    html += `
+                        <div class="crop-card">
+                            <h5><i class="fas fa-lightbulb me-2"></i>Recommendations</h5>
+                            <div class="mt-2">
+                    `;
+                    
+                    recommendations.forEach(rec => {
+                        html += `
+                            <div class="recommendation-item">
+                                <i class="fas fa-check-circle me-2 text-success"></i>${rec}
+                            </div>
+                        `;
+                    });
+                    
+                    html += `</div></div>`;
+                }
+                
+                // Metadata
+                if (analysis.metadata) {
+                    html += `
+                        <div class="crop-card">
+                            <h6><i class="fas fa-info-circle me-2"></i>Analysis Details</h6>
+                            <small class="text-muted">
+                                Image: ${analysis.metadata.image_dimensions?.width || 'N/A'} x ${analysis.metadata.image_dimensions?.height || 'N/A'} pixels<br>
+                                Analyzed: ${new Date(analysis.metadata.analysis_timestamp).toLocaleString()}
+                            </small>
+                        </div>
+                    `;
+                }
+                
+                return html;
+            }
+            
+            getHealthClass(score) {
+                if (score >= 80) return 'health-excellent';
+                if (score >= 60) return 'health-good';
+                if (score >= 40) return 'health-fair';
+                return 'health-poor';
+            }
+            
+            closeAnalysis() {
+                document.getElementById('analysisOverlay').style.display = 'none';
+            }
+            
+            showError(message) {
+                document.getElementById('loadingAnalysis').innerHTML = `
+                    <div class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                        <p>${message}</p>
+                        <button class="btn btn-outline-danger" onclick="this.parentElement.parentElement.style.display='none'">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+        
+        // Initialize camera when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new CropCamera();
+        });
+    </script>
+</body>
+</html>

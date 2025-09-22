@@ -1,0 +1,18 @@
+{
+  "crop_classifier": {
+    "loss": 8.721236554265488e-06,
+    "accuracy": 1.0
+  },
+  "health_assessor": {
+    "loss": 1.0339127779006958,
+    "accuracy": 0.6000000238418579
+  },
+  "pest_detector": {
+    "loss": 0.23412740230560303,
+    "accuracy": 0.800000011920929
+  },
+  "disease_detector": {
+    "loss": 0.05778418853878975,
+    "accuracy": 1.0
+  }
+}
