@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>CropAI Mobile Home</title>
+
+    <!-- PWA -->
+    <meta name="theme-color" content="#28a745">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+
+    <!-- Vendor CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Project CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        :root { --primary-color: #28a745; --secondary-color: #20c997; }
+        body { background: linear-gradient(135deg, #f8f9fa, #e9ecef); min-height: 100vh; }
+        .mobile-header { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: #fff; padding: 1rem; position: sticky; top: 0; z-index: 1000; text-align: center; }
+        .mobile-nav { background: #fff; border-bottom: 1px solid #e9ecef; position: sticky; top: 64px; z-index: 999; }
+        .nav-item { flex: 1; text-align: center; padding: .75rem; cursor: pointer; }
+        .nav-item.active { background: var(--primary-color); color: #fff; border-radius: 8px; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .card { border: none; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .yield-display { font-size: 2.25rem; font-weight: 700; color: var(--primary-color); }
+        .camera-container { position: relative; width: 100%; background: #000; border-radius: 12px; overflow: hidden; min-height: 360px; }
+        #videoElement { width: 100%; height: 100%; object-fit: cover; }
+        .camera-controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px; display: flex; justify-content: center; gap: 16px; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+        .control-btn, .capture-btn { display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; border: 2px solid #fff; cursor: pointer; transition: .2s; }
+        .control-btn { width: 50px; height: 50px; background: rgba(255,255,255,.2); }
+        .capture-btn { width: 74px; height: 74px; background: #28a745; border-width: 4px; }
+        .analysis-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.9); display: none; justify-content: center; align-items: center; padding: 16px; }
+        .voice-button { width: 140px; height: 140px; border-radius: 50%; border: 0; color: #fff; background: linear-gradient(135deg,#ff6b6b,#ee5a24); font-size: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+        .voice-button.listening { background: linear-gradient(135deg,#00b894,#00cec9); }
+    </style>
+</head>
+<body>
+    <div class="container-fluid px-0">
+        <div class="mobile-header">
+            <h4 class="mb-0"><i class="fas fa-seedling me-2"></i>CropAI Mobile</h4>
+            <small>AI-Powered Crop Yield, Camera & Voice</small>
+        </div>
+
+        <div class="mobile-nav">
+            <div class="d-flex">
+                <div class="nav-item active" data-tab="predict"><i class="fas fa-calculator me-1"></i> Predict</div>
+                <div class="nav-item" data-tab="camera"><i class="fas fa-camera me-1"></i> Camera</div>
+                <div class="nav-item" data-tab="voice"><i class="fas fa-microphone me-1"></i> Voice</div>
+            </div>
+        </div>
+
+        <div class="p-3">
+            <!-- Predict Tab -->
+            <div id="tab-predict" class="tab-pane active">
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white"><i class="fas fa-calculator me-2"></i>Crop Yield Prediction</div>
+                    <div class="card-body">
+                        <form id="predictionForm">
+                            <div class="mb-3">
+                                <label class="form-label">Crop Type</label>
+                                <select class="form-select" id="crop" required>
+                                    <option value="">Select Crop</option>
+                                </select>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label">Year</label>
+                                    <input type="number" class="form-control" id="year" value="2024" min="1997" max="2026" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Season</label>
+                                    <select class="form-select" id="season" required>
+                                        <option value="">Select Season</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3 mt-3">
+                                <label class="form-label">State</label>
+                                <select class="form-select" id="state" required>
+                                    <option value="">Select State</option>
+                                </select>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label">Area (ha)</label>
+                                    <input type="number" class="form-control" id="area" min="0.1" step="0.1" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Production (tons)</label>
+                                    <input type="number" class="form-control" id="production" min="0" step="0.1" required>
+                                </div>
+                            </div>
+                            <div class="row g-3 mt-1">
+                                <div class="col-4">
+                                    <label class="form-label">Rainfall (mm)</label>
+                                    <input type="number" class="form-control" id="rainfall" min="0" step="0.1" required>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Fertilizer (kg)</label>
+                                    <input type="number" class="form-control" id="fertilizer" min="0" step="0.1" required>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label">Pesticide (kg)</label>
+                                    <input type="number" class="form-control" id="pesticide" min="0" step="0.1" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 mt-3"><i class="fas fa-magic me-2"></i>Predict Yield</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="resultsCard" class="card" style="display:none;">
+                    <div class="card-header bg-primary text-white"><i class="fas fa-chart-bar me-2"></i>Prediction Results</div>
+                    <div class="card-body">
+                        <div class="text-center">
+                            <div class="yield-display" id="predictedYield">-</div>
+                            <small class="text-muted">tons per hectare</small>
+                        </div>
+                        <div class="mt-3">
+                            <h6 class="text-primary">Optimization Suggestions</h6>
+                            <div id="optimizationSuggestions"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Tab -->
+            <div id="tab-camera" class="tab-pane">
+                <div class="camera-container mb-2">
+                    <div id="permissionPrompt" class="position-absolute top-50 start-50 translate-middle text-center text-white">
+                        <i class="fas fa-camera fa-3x mb-3"></i>
+                        <h5>Camera Access Required</h5>
+                        <p>Please allow camera access to analyze your crops</p>
+                        <button id="enableCamera" class="btn btn-success"><i class="fas fa-camera me-2"></i>Enable Camera</button>
+                    </div>
+                    <video id="videoElement" autoplay muted playsinline style="display:none;"></video>
+                    <div id="cameraControls" class="camera-controls" style="display:none;">
+                        <button id="switchCamera" class="control-btn" title="Switch Camera"><i class="fas fa-sync-alt"></i></button>
+                        <button id="capturePhoto" class="capture-btn" title="Capture"><i class="fas fa-camera"></i></button>
+                        <button id="uploadPhoto" class="control-btn" title="Upload"><i class="fas fa-upload"></i></button>
+                    </div>
+                    <div id="analysisOverlay" class="analysis-overlay">
+                        <div class="bg-white rounded-3 p-3" style="max-width: 95%; max-height: 80%; overflow:auto;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="mb-0"><i class="fas fa-seedling me-2"></i>Analysis</h5>
+                                <button id="closeAnalysis" class="btn btn-outline-secondary btn-sm"><i class="fas fa-times"></i></button>
+                            </div>
+                            <div id="analysisLoading" class="text-center">
+                                <div class="spinner-border text-success" role="status"></div>
+                                <p class="mt-2 mb-0">Analyzing your crop image...</p>
+                            </div>
+                            <div id="analysisResults" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" style="display:none;">
+            </div>
+
+            <!-- Voice Tab -->
+            <div id="tab-voice" class="tab-pane">
+                <div class="card">
+                    <div class="card-header bg-success text-white"><i class="fas fa-microphone me-2"></i>Voice Assistant</div>
+                    <div class="card-body text-center">
+                        <button id="voiceButton" class="voice-button"><i class="fas fa-microphone"></i></button>
+                        <div class="voice-status mt-3" id="voiceStatus">Click the microphone and speak your question</div>
+                        <div class="voice-transcript mt-3 p-3 bg-light rounded" id="transcriptText">Your speech will appear here...</div>
+                        <div class="voice-response mt-2 p-3 bg-success-subtle rounded" id="responseText">I'll respond to you here...</div>
+                        <div class="mt-3">
+                            <button class="btn btn-outline-primary btn-sm me-2" onclick="setLanguage('en')">English</button>
+                            <button class="btn btn-outline-success btn-sm me-2" onclick="setLanguage('hi')">हिंदी</button>
+                            <button class="btn btn-outline-warning btn-sm me-2" onclick="setLanguage('te')">తెలుగు</button>
+                            <button class="btn btn-outline-info btn-sm" onclick="setLanguage('ta')">தமிழ்</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Tab handling with lazy initialization
+        const navItems = document.querySelectorAll('.nav-item');
+        const panes = { predict: document.getElementById('tab-predict'), camera: document.getElementById('tab-camera'), voice: document.getElementById('tab-voice') };
+        let cameraInit = false; let voiceInit = false;
+
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                const tab = item.getAttribute('data-tab');
+                // nav active
+                navItems.forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+                // panes
+                Object.values(panes).forEach(p => p.classList.remove('active'));
+                panes[tab].classList.add('active');
+                // lazy init
+                if (tab === 'camera' && !cameraInit) { initCamera(); cameraInit = true; }
+                if (tab === 'voice' && !voiceInit) { initVoice(); voiceInit = true; }
+            });
+        });
+
+        // Predict tab logic
+        document.getElementById('predictionForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            const payload = {
+                crop: document.getElementById('crop').value,
+                year: document.getElementById('year').value,
+                season: document.getElementById('season').value,
+                state: document.getElementById('state').value,
+                area: document.getElementById('area').value,
+                production: document.getElementById('production').value,
+                rainfall: document.getElementById('rainfall').value,
+                fertilizer: document.getElementById('fertilizer').value,
+                pesticide: document.getElementById('pesticide').value
+            };
+            fetch('/predict', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                .then(r => r.json())
+                .then(result => {
+                    if (!result.success) { alert('Error: ' + (result.error || 'Prediction failed')); return; }
+                    document.getElementById('resultsCard').style.display = 'block';
+                    document.getElementById('predictedYield').textContent = result.predicted_yield;
+                    const optDiv = document.getElementById('optimizationSuggestions');
+                    optDiv.innerHTML = '';
+                    const suggestions = (result.recommendations && result.recommendations.optimization_suggestions) || [];
+                    suggestions.forEach(s => { const d = document.createElement('div'); d.className='alert alert-warning small'; d.textContent = s; optDiv.appendChild(d); });
+                    document.getElementById('resultsCard').scrollIntoView({ behavior:'smooth' });
+                })
+                .catch(err => alert('Error: ' + err.message));
+        });
+
+        // Load dropdowns
+        function loadDropdowns(){
+            fetch('/crops').then(r=>r.json()).then(d=>{ const s=document.getElementById('crop'); (d.crops||[]).forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; s.appendChild(o); }); });
+            fetch('/states').then(r=>r.json()).then(d=>{ const s=document.getElementById('state'); (d.states||[]).forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; s.appendChild(o); }); });
+            fetch('/seasons').then(r=>r.json()).then(d=>{ const s=document.getElementById('season'); (d.seasons||[]).forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; s.appendChild(o); }); });
+        }
+        document.addEventListener('DOMContentLoaded', loadDropdowns);
+
+        // Camera logic
+        function initCamera(){
+            const video = document.getElementById('videoElement');
+            const permissionPrompt = document.getElementById('permissionPrompt');
+            const controls = document.getElementById('cameraControls');
+            const analysisOverlay = document.getElementById('analysisOverlay');
+            const analysisLoading = document.getElementById('analysisLoading');
+            const analysisResults = document.getElementById('analysisResults');
+            const fileInput = document.getElementById('fileInput');
+            let stream = null; let facing = 'environment';
+
+            async function request(){
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width:{ideal:1280}, height:{ideal:720} } });
+                    video.srcObject = stream; video.style.display='block'; permissionPrompt.style.display='none'; controls.style.display='flex';
+                } catch(e){ console.error(e); alert('Camera access denied.'); }
+            }
+
+            function stop(){ if (stream) { stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+            async function switchCam(){ stop(); facing = (facing==='environment') ? 'user' : 'environment'; await request(); }
+
+            function showOverlay(){ analysisOverlay.style.display='flex'; analysisLoading.style.display='block'; analysisResults.style.display='none'; }
+            function closeOverlay(){ analysisOverlay.style.display='none'; }
+
+            function capture(){
+                if (!video.videoWidth) { alert('Camera not ready'); return; }
+                const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight; const ctx = canvas.getContext('2d'); ctx.drawImage(video,0,0);
+                canvas.toBlob((blob)=> analyze(blob), 'image/jpeg', 0.8);
+            }
+
+            function analyze(imageBlob){
+                showOverlay();
+                const fd = new FormData(); fd.append('image', imageBlob); fd.append('enhance_image','true'); fd.append('analyze_regions','true');
+                fetch('/api/vision/analyze', { method:'POST', body: fd })
+                    .then(r=>r.json())
+                    .then(res=>{
+                        analysisLoading.style.display='none';
+                        if (!res.success){ analysisResults.innerHTML = '<div class="text-danger">'+(res.error||'Analysis failed')+'</div>'; }
+                        else { analysisResults.innerHTML = generateAnalysisHTML(res.analysis||{}); }
+                        analysisResults.style.display='block';
+                    })
+                    .catch(err=>{ analysisLoading.style.display='none'; analysisResults.innerHTML = '<div class="text-danger">'+err.message+'</div>'; analysisResults.style.display='block'; });
+            }
+
+            function generateAnalysisHTML(a){
+                const crop=a.crop_identification||{}; const health=a.health_assessment||{}; const pest=a.pest_detection||{}; const disease=a.disease_detection||{}; const recs=a.recommendations||[];
+                let html = `
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card"><div class="card-body">
+                                <h6><i class="fas fa-seedling me-2"></i>Crop</h6>
+                                <div class="fs-5">${crop.predicted_crop||'Unknown'}</div>
+                                <small class="text-muted">Confidence: ${(((crop.confidence||0)*100).toFixed(1))}%</small>
+                            </div></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card"><div class="card-body">
+                                <h6><i class="fas fa-heartbeat me-2"></i>Health</h6>
+                                <div class="fs-5">${health.health_status||'Unknown'}</div>
+                                <small class="text-muted">Score: ${(a.overall_health_score!=null)?(a.overall_health_score.toFixed(1)+'%'):'N/A'}</small>
+                            </div></div>
+                        </div>
+                    </div>`;
+                if (pest.detected_pests && pest.detected_pests.length){
+                    html += `<div class="card mt-2"><div class="card-body"><h6><i class="fas fa-bug me-2"></i>Pests</h6>`;
+                    pest.detected_pests.forEach(p=>{ if (p.pest!=='No Pest Detected'){ html+=`<div class="small">${p.pest} <span class="badge bg-warning">${(p.confidence*100).toFixed(1)}%</span></div>`; }});
+                    html += `</div></div>`;
+                }
+                if (disease.detected_diseases && disease.detected_diseases.length){
+                    html += `<div class="card mt-2"><div class="card-body"><h6><i class="fas fa-virus me-2"></i>Diseases</h6>`;
+                    disease.detected_diseases.forEach(d=>{ if (d.disease!=='No Disease Detected'){ html+=`<div class="small">${d.disease} <span class="badge bg-danger">${(d.confidence*100).toFixed(1)}%</span></div>`; }});
+                    html += `</div></div>`;
+                }
+                if (recs && recs.length){
+                    html += `<div class="card mt-2"><div class="card-body"><h6><i class="fas fa-lightbulb me-2"></i>Recommendations</h6>`;
+                    recs.forEach(r=>{ html += `<div class="small">• ${r}</div>`; });
+                    html += `</div></div>`;
+                }
+                return html;
+            }
+
+            // events
+            document.getElementById('enableCamera').addEventListener('click', request);
+            document.getElementById('switchCamera').addEventListener('click', switchCam);
+            document.getElementById('capturePhoto').addEventListener('click', capture);
+            document.getElementById('uploadPhoto').addEventListener('click', ()=> fileInput.click());
+            fileInput.addEventListener('change', (e)=>{ if (e.target.files && e.target.files[0]) analyze(e.target.files[0]); });
+            document.getElementById('closeAnalysis').addEventListener('click', ()=>{ analysisOverlay.style.display='none'; });
+        }
+
+        // Voice logic
+        function initVoice(){
+            let recognition=null; const synth = window.speechSynthesis; let listening=false; let currentLang='en';
+            const voiceBtn = document.getElementById('voiceButton');
+            const statusEl = document.getElementById('voiceStatus');
+            const transcriptEl = document.getElementById('transcriptText');
+            const responseEl = document.getElementById('responseText');
+
+            function getLangCode(){ return ({en:'en-US',hi:'hi-IN',te:'te-IN',ta:'ta-IN'})[currentLang] || 'en-US'; }
+            function setUpRecognition(){
+                if ('webkitSpeechRecognition' in window) recognition = new webkitSpeechRecognition();
+                else if ('SpeechRecognition' in window) recognition = new SpeechRecognition();
+                else { statusEl.textContent = 'Speech recognition not supported in this browser.'; return; }
+                recognition.continuous=false; recognition.interimResults=false; recognition.lang=getLangCode();
+                recognition.onstart = ()=>{ listening=true; voiceBtn.classList.add('listening'); statusEl.textContent='Listening...'; };
+                recognition.onresult = (ev)=>{ const text = ev.results[0][0].transcript; transcriptEl.textContent=text; handleCommand(text.toLowerCase()); };
+                recognition.onerror = (ev)=>{ listening=false; voiceBtn.classList.remove('listening'); statusEl.textContent='Error: '+ev.error; };
+                recognition.onend = ()=>{ listening=false; voiceBtn.classList.remove('listening'); };
+            }
+            function speak(text){ if (!synth) return; const u=new SpeechSynthesisUtterance(text); u.lang=getLangCode(); u.rate=.9; synth.speak(u); }
+            function handleCommand(cmd){
+                let say='';
+                if (cmd.includes('take photo')||cmd.includes('camera')) { say='Starting camera.'; speak(say); document.querySelector('[data-tab="camera"]').click(); }
+                else if (cmd.includes('analyze')) { say='Analyzing current image.'; speak(say); /* analysis happens after capture/upload */ }
+                else if (cmd.includes('predict')||cmd.includes('yield')) { say='Opening prediction form.'; speak(say); document.querySelector('[data-tab="predict"]').click(); }
+                else { say = 'You said: '+cmd+'. How can I help with your crops?'; speak(say); }
+                responseEl.textContent = say;
+            }
+
+            voiceBtn.addEventListener('click', ()=>{ if (!recognition) setUpRecognition(); if (!recognition) return; if (listening) recognition.stop(); else recognition.start(); });
+            window.setLanguage = function(lang){ currentLang=lang; if (recognition) recognition.lang=getLangCode(); const map={en:'Click the microphone and speak your question',hi:'माइक्रोफोन पर क्लिक करें और अपना सवाल बोलें',te:'మైక్రోఫోన్‌పై క్లిక్ చేసి మీ ప్రశ్నను మాట్లాడండి',ta:'மைக்ரோஃபோனைக் கிளிக் செய்து உங்கள் கேள்வியைப் பேசுங்கள்'}; statusEl.textContent = map[lang] || map.en; };
+        }
+    </script>
+</body>
+</html>
+
+
